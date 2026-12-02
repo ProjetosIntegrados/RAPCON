@@ -153,6 +153,6 @@
 )
 
 (princ "\nR.A.P.C.O.N - Random Points Created Out of Nothing")
-(princ "\nCriado por Boreal - V.20240316.1801")
+
 (princ "\nDigite RAPCON para iniciar.")
 (princ)
