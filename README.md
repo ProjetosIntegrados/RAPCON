@@ -62,6 +62,11 @@ Z: ...
 Distância do ponto anterior <Enter para encerrar>:
 RAPCON: 1 ponto(s) criado(s).
 ```
+### Vídeo de demonstração
+
+
+https://github.com/user-attachments/assets/225b574d-b4ba-424a-a27d-63f8d61b504a
+
 
 ## Exemplos
 
