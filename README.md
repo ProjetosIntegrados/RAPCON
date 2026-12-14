@@ -1,57 +1,63 @@
 # RAPCON
 
-> [!WARNING]
-> Este projeto foi desenvolvido por estudantes no contexto de uma disciplina de graduação e possui finalidade exclusivamente educacional. Os resultados não foram necessariamente validados para uso profissional e devem ser utilizados com cautela e verificados independentemente.
+**RAPCON** (*Random Points Created Out of Nothing*) é uma rotina em AutoLISP para o **Autodesk Civil 3D** que automatiza a criação de pontos COGO a partir de um ponto existente, uma direção, distâncias horizontais e diferenças de cota.
 
-**RAPCON** (*Random Points Created Out of Nothing*) é uma rotina em AutoLISP para o **AutoCAD Civil 3D**. Ela cria pontos COGO a partir de um ponto já levantado, de uma direção, de uma distância horizontal e de uma diferença de cota.
+Projeto desenvolvido na disciplina ENG01066 — Projetos Integrados III, Engenharia Civil, UFRGS (2026/2).
+
+> [!WARNING]
+> Este projeto possui finalidade educacional. Os resultados devem ser verificados independentemente antes de qualquer aplicação profissional.
 
 ## Descrição
 
-Em levantamentos topográficos, nem todos os pontos são medidos com a estação total. Pontos como o **terreno natural (TN)** ou uma **cerca** ao lado de uma faixa costumam ser medidos com trena e nível a partir de um ponto já levantado. Em campo, anota-se a distância e a diferença de cota.
+Em levantamentos topográficos, pontos como o terreno natural (TN) e cercas podem ser levantados com trena e nível a partir de pontos de coordenadas conhecidas. As distâncias horizontais e diferenças de cota registradas em campo permitem calcular as coordenadas dos pontos complementares.
 
-Sem uma ferramenta, o usuário precisa calcular as coordenadas de cada ponto à mão e criá-las uma a uma no Civil 3D. O processo é lento e sujeito a erros.
+O RAPCON elimina a necessidade de calcular e inserir manualmente cada coordenada. O usuário seleciona um ponto de partida, define a direção e informa a distância, a diferença de cota e a descrição de cada novo ponto. A rotina calcula X, Y e Z e cria os pontos COGO em sequência, sempre tomando o último ponto como referência e mantendo a direção inicial.
 
-O RAPCON automatiza esse processo:
+![Esquema geométrico do cálculo em planta e perfil](docs/figuras/esquema_geometrico.svg)
 
-- o usuário seleciona o ponto de partida e indica a direção (por exemplo, perpendicular à faixa);
-- para cada novo ponto, informa a **distância**, a **diferença de cota** e a **descrição**;
-- a rotina calcula X, Y e Z e cria o ponto COGO no desenho;
-- os pontos são criados em sequência, cada um medido a partir do anterior;
-- depois disso, basta reconstruir (*Rebuild*) a superfície para incluir os novos pontos.
+A dedução das equações e a convenção angular são apresentadas no [memorial de cálculo](docs/memorial_calculo_rapcon.md).
 
-Os cálculos estão descritos no [memorial de cálculo](docs/memorial_calculo_rapcon.md).
+## Requisitos e compatibilidade
 
-## Requisitos
+| Ambiente | Situação |
+|---|---|
+| Autodesk Civil 3D 2027 (inclui AutoCAD 2027) | Versão de teste informada pela equipe do projeto. |
+| Outras versões do Civil 3D | Compatibilidade não verificada. |
+| AutoCAD convencional, sem Civil 3D | A função de cálculo pode ser testada em ambiente com AutoLISP compatível; a criação de pontos COGO não é suportada pela rotina nesse ambiente, pois depende do comando `-CREATEPOINTMANUAL` do Civil 3D. Não há registro de teste independente no AutoCAD convencional. |
 
-- AutoCAD Civil 3D (testado na versão **2027**)
-- Em *Point Creation*, as opções **Prompt For Descriptions** e **Prompt For Elevations** ativadas
+A rotina não exige Python nem bibliotecas externas. Para utilização, recomenda-se:
+
+- Trabalhar em coordenadas cartesianas do desenho, com UCS em **World** (WCS), vista em planta e unidades coerentes com as medições de campo.
+- Em *Point Creation*, configurar **Prompt For Descriptions** e **Prompt For Elevations** para solicitar manualmente a descrição e a cota de cada ponto. A sequência esperada é posição, descrição e cota.
+- Ativar o OSNAP **Node** para selecionar o ponto inicial e definir `OSNAPZ` como `0` para preservar a elevação do ponto capturado.
 
 ## Instalação
 
-1. Baixe o repositório (*Code → Download ZIP*) ou a [versão mais recente](../../releases).
+1. Acesse [Releases](../../releases/latest) e baixe o arquivo `RAPCON.lsp`, se disponibilizado como anexo. Alternativamente, baixe o código-fonte da versão ou [o arquivo LSP do repositório](src/RAPCON/RAPCON.lsp) e salve-o localmente.
 2. No Civil 3D, digite `APPLOAD`.
-3. Selecione o arquivo `src/RAPCON/RAPCON.lsp` e clique em **Load**.
+3. Selecione `RAPCON.lsp` e clique em **Load**. Se utilizar o ZIP completo, o arquivo está em `src/RAPCON/`.
+4. Aguarde a mensagem de carregamento na linha de comando.
 
-> Para carregar automaticamente sempre que o Civil 3D abrir, adicione o arquivo em **Startup Suite**, na janela do `APPLOAD`.
+Para carregar a rotina automaticamente, adicione o arquivo à *Startup Suite* da janela `APPLOAD`, observando as configurações de segurança e pastas confiáveis do AutoCAD.
 
 ## Uso
 
-1. Ligue o OSNAP **Node**, para que a rotina pegue a cota do ponto selecionado.
-2. Digite `RAPCON`.
-3. Clique no ponto COGO de partida.
-4. Clique em um ponto que indique a direção dos novos pontos.
+1. Confira o sistema de coordenadas e as configurações de criação de pontos descritas acima.
+2. Digite `RAPCON` na linha de comando.
+3. Selecione o ponto COGO de partida com OSNAP *Node* e confirme sua cota.
+4. Clique em um segundo ponto para definir a direção. Sua projeção horizontal deve ser diferente da do ponto de partida.
 5. Para cada novo ponto, informe:
-   - a distância a partir do ponto anterior;
-   - a diferença de cota em relação ao ponto anterior (+/-);
-   - a descrição (ex.: `TN`, `CERCA`).
-6. Pressione **Enter** sem digitar nada na distância para encerrar.
+   - a **distância horizontal** a partir do ponto anterior;
+   - a **diferença de cota** em relação ao ponto anterior (positiva para subida, negativa para descida; Enter adota zero);
+   - a **descrição**, por exemplo, `TN` ou `CERCA`.
+6. Pressione Enter sem informar a próxima distância para encerrar.
 
-Exemplo de sessão na linha de comando:
+Exemplo de sessão:
 
 ```text
 Comando: RAPCON
-Selecione ponto de partida:            (clique no ponto)
-Determine a direção:                   (clique na direção)
+Selecione ponto de partida: (clique no ponto COGO)
+Determine a direção: (clique na direção desejada)
 Distância do ponto anterior <Enter para encerrar>: 10
 Diferença de cota do ponto anterior (+/-) <0>: -4
 Descrição do novo ponto: TN
@@ -59,75 +65,91 @@ Coordenadas do novo ponto:
 X: ...
 Y: ...
 Z: ...
+Distância do ponto anterior <Enter para encerrar>: 8
+Diferença de cota do ponto anterior (+/-) <0>: 1
+Descrição do novo ponto: CERCA
+Coordenadas do novo ponto:
+X: ...
+Y: ...
+Z: ...
 Distância do ponto anterior <Enter para encerrar>:
-RAPCON: 1 ponto(s) criado(s).
+RAPCON: 2 ponto(s) criado(s).
 ```
-### Vídeo de demonstração
 
+A segunda distância e a segunda diferença de cota são relativas ao TN, e não ao ponto inicial. Caso os novos pontos devam compor uma superfície, verifique se integram um grupo de pontos utilizado na definição dessa superfície e execute *Rebuild* quando necessário.
+
+### Vídeo de demonstração
 
 https://github.com/user-attachments/assets/225b574d-b4ba-424a-a27d-63f8d61b504a
 
-
 ## Exemplos
 
-O diretório [`exemplos/`](exemplos/) traz um passo a passo completo com um desenho de levantamento (`exemplo_01.dwg`): criação de pontos de TN e cerca e atualização da superfície.
+O diretório [`exemplos/`](exemplos/) contém um passo a passo, o desenho de levantamento `exemplo_01.dwg`, as coordenadas de conferência e imagens da aplicação da rotina na criação de pontos de TN e cerca e na atualização da superfície.
 
 ## Testes
 
-Os testes estão em [`tests/`](tests/) e verificam a função de cálculo `rapcon-calcular-coordenadas` com casos calculados à mão: direções de 0°, 45°, 90° e 180°, cota negativa e distância zero.
+O diretório [`tests/`](tests/) contém seis casos de teste da função `rapcon-calcular-coordenadas`: direções de 0°, 45°, 90° e 180°, diferenças de cota, distância zero e deslocamento além do ponto que define a direção.
 
-Para rodar no Civil 3D (ou no AutoCAD):
+Para executar os testes em um ambiente AutoLISP compatível, preferencialmente no Civil 3D 2027:
 
-1. `APPLOAD` → `src/RAPCON/RAPCON.lsp`
-2. `APPLOAD` → `tests/teste_calculo_coordenadas.lsp`
-3. Digite `RAPCON_TESTES`
+1. `APPLOAD` → `src/RAPCON/RAPCON.lsp`.
+2. `APPLOAD` → `tests/teste_calculo_coordenadas.lsp`.
+3. Digite `RAPCON_TESTES`.
 
-Cada caso mostra `[PASSOU]` ou `[FALHOU]`. No final aparece o total.
+Cada caso exibe `[PASSOU]` ou `[FALHOU]`, seguido do total. A tolerância de comparação é de $10^{-6}$ unidades do desenho para cada coordenada. Esses testes verificam o cálculo geométrico isolado; a criação efetiva de pontos COGO é demonstrada no exemplo e deve ser conferida no Civil 3D.
+
+## Limitações
+
+- A direção permanece fixa durante cada execução; para mudar de direção, inicie uma nova execução do comando.
+- A distância informada deve ser horizontal, não inclinada. A rotina não realiza redução de distâncias inclinadas, transformação de sistemas de coordenadas nem correção de projeções cartográficas.
+- As coordenadas dependem da precisão do ponto inicial, da direção selecionada e das medições informadas. Verifique os dados de campo e os resultados.
+- A configuração dos comandos de criação de pontos pode variar entre versões e desenhos. A compatibilidade com versões diferentes da informada não foi verificada.
 
 ## Estrutura do projeto
 
 ```text
-.
-├── src/
-│   └── RAPCON/
-│       └── RAPCON.lsp               # cálculo das coordenadas e comando RAPCON
+RAPCON/
+├── src/RAPCON/
+│   └── RAPCON.lsp
 ├── tests/
 │   └── teste_calculo_coordenadas.lsp
 ├── exemplos/
-│   ├── README.md                    # passo a passo do exemplo
-│   └── exemplo_01.dwg
+│   ├── README.md
+│   ├── exemplo_01.dwg
+│   └── imagens de demonstração (.png)
 ├── docs/
-│   └── memorial_calculo_rapcon.md
-├── README.md
+│   ├── memorial_calculo_rapcon.md
+│   └── figuras/
+│       └── esquema_geometrico.svg
+├── .gitignore
 ├── LICENSE
-└── pyproject.toml
+└── README.md
 ```
 
 ## Desenvolvimento
 
-- Dentro do `RAPCON.lsp`, o cálculo fica numa função separada (`rapcon-calcular-coordenadas`), que não interage com o usuário nem com o desenho. O comando `RAPCON` pede os dados, chama essa função e cria os pontos. Assim o cálculo pode ser testado isoladamente.
-- A direção é calculada uma única vez, no início. Por isso ela não inverte quando os pontos passam do ponto clicado.
-- Para contribuir: abra uma *issue*, crie um *branch* para a alteração e envie um *Pull Request*.
+A função `rapcon-calcular-coordenadas` concentra o cálculo geométrico, sem interação com o desenho ou com o usuário. O comando `RAPCON` gerencia as entradas, mantém a direção de referência e chama a função `rapcon-criar-ponto` para inserir o ponto COGO.
+
+Para contribuir, abra uma *issue*, desenvolva a alteração em uma *branch* e envie um *Pull Request*.
 
 ## Autores
 
 **Alunos**
 
-* Milena Dressler (2026/2)
-* Vitor Salbego (2026/2)
-
+- Milena Dressler (2026/2)
+- Vitor Salbego (2026/2)
 
 **Professores orientadores**
 
-* Felipe Pinto da Motta Quevedo
-* Felipe Schaedler de Almeida
+- Felipe Pinto da Motta Quevedo
+- Felipe Schaedler de Almeida
 
 ## Referências
 
-- AUTODESK. *AutoLISP Developer's Guide*. Documentação do AutoCAD.
-- AUTODESK. *Civil 3D Help: Creating Points* (comando `CREATEPOINTMANUAL`).
-
+- Autodesk. [angle (AutoLISP)](https://help.autodesk.com/view/ACDLT/2026/ENU/?guid=GUID-F28755D4-E89F-43EF-8E76-40518C7E2728).
+- Autodesk. [polar (AutoLISP)](https://help.autodesk.com/cloudhelp/2021/ENU/AutoCAD-AutoLISP-Reference/files/GUID-6A84BFD3-8788-45B1-AB52-5E83F0C5286E.htm).
+- Autodesk. [Civil 3D — Edit Feature Settings: Point](https://help.autodesk.com/cloudhelp/2025/ENU/Civil3D-UserGuide/files/GUID-CC37A096-19E6-4F8B-AB92-278FB5B69ECD.htm).
 
 ## Licença
 
-Este projeto está distribuído sob a licença MIT. Consulte o arquivo [`LICENSE`](LICENSE).
+Distribuído sob a licença MIT. Consulte [`LICENSE`](LICENSE).
